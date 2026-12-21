@@ -91,7 +91,7 @@ Lalu buka `http://localhost:8501`. Prototype punya dua tab:
 1. **Prediksi per mahasiswa:** isi formulir (data diri, pendaftaran, keuangan, performa semester 1-2), lalu klik "Prediksi risiko dropout". Hasilnya berupa probabilitas tiap status, tingkat risiko (Rendah < 30%, Sedang 30-60%, Tinggi >= 60% probabilitas dropout), dan faktor yang perlu diperhatikan.
 2. **Prediksi massal (CSV):** unggah CSV berformat seperti `data.csv` (misalnya data mahasiswa semester berjalan), lalu unduh hasil prediksi lengkap dengan tingkat risikonya.
 
-**Link prototype (Streamlit Community Cloud):** **ISI_LINK_STREAMLIT_DI_SINI**
+**Link prototype (Streamlit Community Cloud):** [Streamlit](https://student-dropout-prediction-zahwa.streamlit.app/)
 
 **Cara deploy ke Streamlit Community Cloud:**
 1. Unggah isi folder ini (termasuk folder `model/` dan `requirements.txt`) ke repository GitHub publik.
