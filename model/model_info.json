@@ -1,0 +1,54 @@
+{
+  "sklearn_version": "1.9.1",
+  "classes": [
+    "Dropout",
+    "Enrolled",
+    "Graduate"
+  ],
+  "features": [
+    "Course",
+    "Application_mode",
+    "Marital_status",
+    "Gender",
+    "Age_at_enrollment",
+    "Daytime_evening_attendance",
+    "Debtor",
+    "Tuition_fees_up_to_date",
+    "Scholarship_holder",
+    "Displaced",
+    "Previous_qualification_grade",
+    "Admission_grade",
+    "Application_order",
+    "Curricular_units_1st_sem_enrolled",
+    "Curricular_units_1st_sem_approved",
+    "Curricular_units_1st_sem_grade",
+    "Curricular_units_2nd_sem_enrolled",
+    "Curricular_units_2nd_sem_approved",
+    "Curricular_units_2nd_sem_grade",
+    "Approval_rate_1st",
+    "Approval_rate_2nd"
+  ],
+  "best_params": {
+    "max_depth": 12,
+    "max_features": "sqrt",
+    "min_samples_leaf": 1,
+    "n_estimators": 300
+  },
+  "cv_macro_f1": 0.717,
+  "test_accuracy": 0.7469,
+  "test_macro_f1": 0.7029,
+  "dropout_precision": 0.834,
+  "dropout_recall": 0.7077,
+  "top_features": {
+    "Approval_rate_2nd": 0.1329,
+    "Curricular_units_2nd_sem_approved": 0.1098,
+    "Curricular_units_2nd_sem_grade": 0.0905,
+    "Approval_rate_1st": 0.0904,
+    "Course": 0.0705,
+    "Curricular_units_1st_sem_grade": 0.069,
+    "Curricular_units_1st_sem_approved": 0.0615,
+    "Admission_grade": 0.0511,
+    "Age_at_enrollment": 0.0506,
+    "Application_mode": 0.049
+  }
+}
