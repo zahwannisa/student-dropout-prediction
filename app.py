@@ -31,7 +31,7 @@ APP_MODE_LABELS = {
     51: "Change of institution/course", 53: "Short cycle diploma holders",
     57: "Change of institution/course (International)",
 }
-CLASS_LABELS = {"Dropout": "Dropout", "Enrolled": "Masih kuliah (Enrolled)", "Graduate": "Lulus (Graduate)"}
+CLASS_LABELS = {0: "Lulus (Graduate)", 1: "Dropout"}
 RISK_LOW, RISK_HIGH = 0.30, 0.60  # batas probabilitas Dropout
 
 
@@ -64,10 +64,11 @@ def risk_level(p_dropout: float) -> str:
     return "Rendah"
 
 
-def predict_proba_df(model, df: pd.DataFrame) -> pd.DataFrame:
+def predict_dropout_proba(model, df: pd.DataFrame) -> pd.Series:
     features = list(model.named_steps["preprocessor"].feature_names_in_)
-    proba = model.predict_proba(add_features(df)[features])
-    return pd.DataFrame(proba, columns=model.classes_, index=df.index)
+    dropout_index = list(model.classes_).index(1)
+    probabilities = model.predict_proba(add_features(df)[features])[:, dropout_index]
+    return pd.Series(probabilities, index=df.index, name="Probabilitas_Dropout")
 
 
 def attention_points(row: dict) -> list:
@@ -93,21 +94,21 @@ def attention_points(row: dict) -> list:
     return points
 
 
-def show_result(proba: pd.Series, row: dict):
-    p_drop = float(proba["Dropout"])
+def show_result(p_drop: float, row: dict, threshold: float):
     level = risk_level(p_drop)
-    pred = proba.idxmax()
+    pred = 1 if p_drop >= threshold else 0
     icon = {"Rendah": "🟢", "Sedang": "🟠", "Tinggi": "🔴"}[level]
 
     c1, c2, c3 = st.columns(3)
-    c1.metric("Prediksi status", CLASS_LABELS.get(pred, pred))
+    c1.metric("Prediksi status", CLASS_LABELS[pred])
     c2.metric("Probabilitas dropout", f"{p_drop:.1%}")
     c3.metric("Tingkat risiko dropout", f"{icon} {level}")
 
-    st.markdown("**Probabilitas tiap status**")
-    for cls in ["Dropout", "Enrolled", "Graduate"]:
-        st.write(f"{CLASS_LABELS[cls]}: {proba[cls]:.1%}")
-        st.progress(float(proba[cls]))
+    st.markdown("**Probabilitas status**")
+    st.write(f"{CLASS_LABELS[1]}: {p_drop:.1%}")
+    st.progress(p_drop)
+    st.write(f"{CLASS_LABELS[0]}: {1 - p_drop:.1%}")
+    st.progress(1 - p_drop)
 
     points = attention_points(row)
     if points:
@@ -122,7 +123,7 @@ def show_result(proba: pd.Series, row: dict):
         st.success("Risiko dropout rendah: lanjutkan pemantauan rutin.")
 
 
-def single_form(model):
+def single_form(model, threshold: float):
     st.subheader("Data mahasiswa")
     with st.form("form_mahasiswa"):
         st.markdown("##### Data diri")
@@ -176,13 +177,13 @@ def single_form(model):
             "Curricular_units_2nd_sem_enrolled": enr2, "Curricular_units_2nd_sem_approved": app2,
             "Curricular_units_2nd_sem_grade": gr2,
         }
-        proba = predict_proba_df(model, pd.DataFrame([row])).iloc[0]
+        p_dropout = float(predict_dropout_proba(model, pd.DataFrame([row])).iloc[0])
         st.divider()
         st.subheader("Hasil prediksi")
-        show_result(proba, row)
+        show_result(p_dropout, row, threshold)
 
 
-def batch_tab(model):
+def batch_tab(model, threshold: float):
     st.subheader("Prediksi massal dari file CSV")
     st.write("Unggah CSV dengan kolom seperti dataset Students' Performance "
              "(pemisah `;` atau `,`). Kolom `Status` boleh tidak ada.")
@@ -206,12 +207,10 @@ def batch_tab(model):
         st.error("Kolom berikut tidak ditemukan: " + ", ".join(missing))
         return
 
-    proba = predict_proba_df(model, df)
+    p_dropout = predict_dropout_proba(model, df)
     out = pd.DataFrame(index=df.index)
-    out["Probabilitas_Dropout"] = proba["Dropout"].round(4)
-    out["Probabilitas_Enrolled"] = proba["Enrolled"].round(4)
-    out["Probabilitas_Graduate"] = proba["Graduate"].round(4)
-    out["Prediksi"] = proba.idxmax(axis=1)
+    out["Probabilitas_Dropout"] = p_dropout.round(4)
+    out["Prediksi"] = np.where(p_dropout >= threshold, "Dropout", "Graduate")
     out["Tingkat_Risiko"] = out["Probabilitas_Dropout"].map(risk_level)
     result = pd.concat([df, out], axis=1)
 
@@ -239,24 +238,29 @@ def main():
         st.stop()
     model = load_model()
     info = load_info()
+    if "decision_threshold" not in info:
+        st.error("Metadata model tidak memiliki decision_threshold. Jalankan ulang notebook untuk memperbaruinya.")
+        st.stop()
+    threshold = float(info["decision_threshold"])
 
     with st.sidebar:
         st.header("Tentang model")
-        st.write("Random Forest yang memprediksi tiga status: Dropout, Enrolled, dan Graduate.")
-        if info:
-            st.write(f"Akurasi (data uji): **{info['test_accuracy']:.1%}**")
-            st.write(f"Recall Dropout: **{info['dropout_recall']:.1%}**")
-            st.write(f"Precision Dropout: **{info['dropout_precision']:.1%}**")
+        st.write(f"{info['selected_model']} memprediksi Dropout dibanding Graduate. Status Enrolled dikeluarkan dari pelatihan.")
+        st.write(f"Threshold keputusan Dropout: **{threshold:.2f}** (dipilih dari prediksi cross-validation data latih).")
+        st.write(f"Recall Dropout: **{info['dropout_recall']:.1%}**")
+        st.write(f"Precision Dropout: **{info['dropout_precision']:.1%}**")
+        st.write(f"PR-AUC: **{info['test_average_precision']:.3f}**")
         st.markdown(f"**Tingkat risiko** (probabilitas dropout): Rendah < {RISK_LOW:.0%}, "
                     f"Sedang {RISK_LOW:.0%}-{RISK_HIGH:.0%}, Tinggi >= {RISK_HIGH:.0%}")
         st.info("Hasil prediksi adalah alat penyaring awal untuk memprioritaskan bimbingan, "
-                "bukan keputusan final terhadap individu.")
+                "bukan keputusan final terhadap individu. Fitur mencakup nilai semester 1 dan 2, "
+                "jadi prediksi dilakukan setelah semester 2 selesai.")
 
     tab1, tab2 = st.tabs(["Prediksi per mahasiswa", "Prediksi massal (CSV)"])
     with tab1:
-        single_form(model)
+        single_form(model, threshold)
     with tab2:
-        batch_tab(model)
+        batch_tab(model, threshold)
 
 
 if __name__ == "__main__":
