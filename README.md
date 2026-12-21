@@ -50,14 +50,14 @@ submission
 ├───requirements.txt
 ├───data.csv
 ├───students_dashboard.csv
-└───zahwannisa444_dicoding-dashboard.png
+└───zahwannisa444_dashboard.png
 ```
 
 ## Business Dashboard
 
 Dashboard dibuat dengan Looker Studio memakai data `students_dashboard.csv` (hasil olahan notebook: label yang mudah dibaca dan kolom pengelompokan).
 
-- Link dashboard: **ISI_LINK_LOOKER_STUDIO_DI_SINI**
+- Link dashboard: [Looker Studio](https://datastudio.google.com/reporting/8e3da884-f892-4746-aecd-ba68237c9aa6)
 - Screenshot: `zahwannisa444_dicoding-dashboard.png`
 
 Dashboard menampilkan jumlah mahasiswa, jumlah dan persentase dropout (KPI), proporsi status mahasiswa, dropout rate per program studi, per kelompok usia, per status SPP, status hutang, beasiswa, jenis kelamin, waktu kuliah, serta per jumlah mata kuliah yang lulus di semester 2. Filter tersedia untuk program studi, jenis kelamin, dan waktu kuliah.
